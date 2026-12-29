@@ -55,6 +55,10 @@ def tighten_audio(
     sample_rate: int = SAMPLE_RATE,
 ) -> tuple[np.ndarray, dict]:
     """Shorten pauses longer than max_silence_sec and pad output to an exact frame boundary."""
+    if fps <= 0:
+        raise ValueError(f"fps must be positive, got {fps}")
+    if max_silence_sec < 0:
+        raise ValueError(f"max_silence_sec must be non-negative, got {max_silence_sec}")
     if sample_rate % fps != 0:
         raise ValueError(f"sample_rate ({sample_rate}) must be divisible by fps ({fps})")
     spf = sample_rate // fps
@@ -77,7 +81,7 @@ def tighten_audio(
                 seg[-fade_len:] *= fade_out
             chunks.append(seg)
         orig_len = sil_e - sil_s
-        keep_len = min(orig_len, int(round(max_silence_sec * sample_rate)))
+        keep_len = max(0, min(orig_len, int(round(max_silence_sec * sample_rate))))
         if keep_len > 0:
             chunks.append(np.zeros(keep_len, dtype=np.float32))
         if orig_len > keep_len:
