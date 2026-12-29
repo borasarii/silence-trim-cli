@@ -51,6 +51,26 @@ class SilenceTrimTests(unittest.TestCase):
             self.assertEqual(data["cuts_count"], 1)
             self.assertAlmostEqual(data["output_duration_sec"], len(out_samples) / SAMPLE_RATE, places=2)
 
+    def test_invalid_fps_raises(self) -> None:
+        audio = make_tone(0.5)
+        for bad_fps in (0, -30):
+            with self.subTest(fps=bad_fps):
+                with self.assertRaises(ValueError):
+                    tighten_audio(audio, fps=bad_fps)
+
+    def test_negative_max_silence_raises(self) -> None:
+        audio = np.concatenate([make_tone(0.5), make_silence(0.6), make_tone(0.5)])
+        with self.assertRaises(ValueError):
+            tighten_audio(audio, max_silence_sec=-0.1)
+
+    def test_zero_max_silence_report_math(self) -> None:
+        audio = np.concatenate([make_tone(0.5), make_silence(0.6), make_tone(0.5)])
+        _, report = tighten_audio(audio, fps=30, max_silence_sec=0.0)
+        self.assertEqual(report["cuts_count"], 1)
+        cut = report["cuts"][0]
+        self.assertEqual(cut["kept_dur_sec"], 0.0)
+        self.assertAlmostEqual(report["removed_duration_sec"], cut["original_dur_sec"], places=3)
+
 
 if __name__ == "__main__":
     unittest.main()
